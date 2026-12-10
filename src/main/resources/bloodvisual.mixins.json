@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.blood.visual.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["HeldItemRendererMixin", "GameRendererMixin", "SimpleOptionAccessor"],
+  "injectors": { "defaultRequire": 1 }
+}

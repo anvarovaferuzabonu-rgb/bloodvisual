@@ -1,0 +1,62 @@
+package dev.blood.visual.module;
+
+import dev.blood.visual.module.setting.Setting;
+import dev.blood.visual.util.Anim;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.entity.Entity;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public abstract class Module {
+    public final String name, description;
+    public final Category category;
+    public final List<Setting<?>> settings = new ArrayList<>();
+    /** Плавное появление при включении (используют HUD/мировые модули). */
+    public final Anim.Smooth fade = new Anim.Smooth(0f, 10f);
+    /** Положение тумблера в ClickGUI. */
+    public final Anim.Smooth guiSwitch = new Anim.Smooth(0f, 14f);
+    private boolean enabled;
+
+    protected Module(String name, String description, Category category, boolean enabled) {
+        this.name = name;
+        this.description = description;
+        this.category = category;
+        this.enabled = enabled;
+        float v = enabled ? 1f : 0f;
+        fade.value = fade.target = v;
+        guiSwitch.value = guiSwitch.target = v;
+    }
+
+    protected <S extends Setting<?>> S add(S s) {
+        settings.add(s);
+        return s;
+    }
+
+    public boolean isEnabled() { return enabled; }
+
+    public void setEnabled(boolean v) {
+        if (enabled == v) return;
+        enabled = v;
+        guiSwitch.target = v ? 1f : 0f;
+        if (v) {
+            fade.value = 0f;
+            fade.target = 1f;
+            onEnable();
+        } else {
+            onDisable();
+        }
+    }
+
+    public void toggle() { setEnabled(!enabled); }
+
+    public void onEnable() {}
+    public void onDisable() {}
+    public void onTick(MinecraftClient mc) {}
+    public void onHud(DrawContext ctx) {}
+    public void onWorld(WorldRenderContext ctx) {}
+    public void onFrameStart(MinecraftClient mc) {}
+    public void onAttack(Entity target) {}
+}
