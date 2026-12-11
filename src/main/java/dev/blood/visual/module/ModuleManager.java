@@ -18,13 +18,26 @@ public final class ModuleManager {
         modules.add(new AmbienceModule());       // первым: тон экрана рисуется под остальным HUD
         modules.add(new WatermarkModule());
         modules.add(new TargetHudModule());
+        modules.add(new ArmorHudModule());
+        modules.add(new InventoryHudModule());
+        modules.add(new CoordinatesModule());
+        modules.add(new BetterHeartModule());
         modules.add(new ChinaHatModule());
+        modules.add(new CosmeticsModule());
         modules.add(new SwingAnimationModule());
+        modules.add(new AnimationsModule());
+        modules.add(new CustomHandModule());
         modules.add(new HitParticlesModule());
         modules.add(new JumpCirclesModule());
+        modules.add(new ItemPhysicsModule());
         modules.add(new FullBrightModule());
         modules.add(new CustomFovModule());
+        modules.add(new AspectRatioModule());
         modules.add(new NoBadEffectsModule());
+        modules.add(new AutoSprintModule());
+        modules.add(new AutoCommandModule());
+        modules.add(new CustomSoundsModule());
+        modules.add(new MainMenuModule());
     }
 
     public <T extends Module> T get(Class<T> type) {
