@@ -120,4 +120,43 @@ public final class Render3D {
             v(b, m, cam, x, y, z, (float) Math.cos(vb) * valley, (float) Math.sin(vb) * valley, tip);
         }
     }
+
+    /** 3D-параллелепипед с центром в (0, 0, 0) локальной матрицы. */
+    public static void box(BufferBuilder b, Matrix4f m, Matrix4f local, float sx, float sy, float sz,
+                           int color, float alpha) {
+        Matrix4f mat = new Matrix4f(m).mul(local);
+        int c = ColorUtil.alpha(color, alpha);
+        float hx = sx * 0.5f, hy = sy * 0.5f, hz = sz * 0.5f;
+
+        // Низ (-Y)
+        b.vertex(mat, -hx, -hy, -hz).color(c);
+        b.vertex(mat,  hx, -hy, -hz).color(c);
+        b.vertex(mat,  hx, -hy,  hz).color(c);
+        b.vertex(mat, -hx, -hy,  hz).color(c);
+        // Верх (+Y)
+        b.vertex(mat, -hx,  hy, -hz).color(c);
+        b.vertex(mat, -hx,  hy,  hz).color(c);
+        b.vertex(mat,  hx,  hy,  hz).color(c);
+        b.vertex(mat,  hx,  hy, -hz).color(c);
+        // Перед (-Z)
+        b.vertex(mat, -hx, -hy, -hz).color(c);
+        b.vertex(mat, -hx,  hy, -hz).color(c);
+        b.vertex(mat,  hx,  hy, -hz).color(c);
+        b.vertex(mat,  hx, -hy, -hz).color(c);
+        // Зад (+Z)
+        b.vertex(mat, -hx, -hy,  hz).color(c);
+        b.vertex(mat,  hx, -hy,  hz).color(c);
+        b.vertex(mat,  hx,  hy,  hz).color(c);
+        b.vertex(mat, -hx,  hy,  hz).color(c);
+        // Лево (-X)
+        b.vertex(mat, -hx, -hy, -hz).color(c);
+        b.vertex(mat, -hx, -hy,  hz).color(c);
+        b.vertex(mat, -hx,  hy,  hz).color(c);
+        b.vertex(mat, -hx,  hy, -hz).color(c);
+        // Право (+X)
+        b.vertex(mat,  hx, -hy, -hz).color(c);
+        b.vertex(mat,  hx,  hy, -hz).color(c);
+        b.vertex(mat,  hx,  hy,  hz).color(c);
+        b.vertex(mat,  hx, -hy,  hz).color(c);
+    }
 }
