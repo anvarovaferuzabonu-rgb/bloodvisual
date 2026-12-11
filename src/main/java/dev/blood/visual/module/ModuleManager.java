@@ -21,7 +21,7 @@ public final class ModuleManager {
         modules.add(new ArmorHudModule());
         modules.add(new InventoryHudModule());
         modules.add(new CoordinatesModule());
-        modules.add(new BetterHeartModule());
+        modules.add(new BetterNearModule());
         modules.add(new ChinaHatModule());
         modules.add(new CosmeticsModule());
         modules.add(new SwingAnimationModule());
