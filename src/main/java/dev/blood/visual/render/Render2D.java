@@ -165,6 +165,22 @@ public final class Render2D {
         rect(ctx, cx - 0.55f * r, cc - 0.40f * r, 0.42f * r, 0.42f * r, 0.21f * r, hl, hl);
     }
 
+    /** Мягкое радиальное свечение с центром в (cx, cy) и радиусом r. */
+    public static void radial(DrawContext ctx, float cx, float cy, float r, int color, float alpha) {
+        if (alpha <= 0.004f || r <= 0f) return;
+        begin(ctx);
+        Matrix4f m = ctx.getMatrices().peek().getPositionMatrix();
+        BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_FAN, VertexFormats.POSITION_COLOR);
+        b.vertex(m, cx, cy, 0f).color(ColorUtil.alpha(color, alpha));
+        int out = ColorUtil.alpha(color, 0f);
+        int segs = 32;
+        for (int i = 0; i <= segs; i++) {
+            double a = i * Math.PI * 2 / segs;
+            b.vertex(m, cx + (float) Math.cos(a) * r, cy + (float) Math.sin(a) * r, 0f).color(out);
+        }
+        flush(b);
+    }
+
     // ---------- текст ----------
     public static int width(String s) {
         return MinecraftClient.getInstance().textRenderer.getWidth(s);
@@ -181,7 +197,7 @@ public final class Render2D {
         int n = s.length();
         for (int i = 0; i < n; i++) {
             String ch = String.valueOf(s.charAt(i));
-            int col = ColorUtil.alpha(Theme.gradient(n <= 1 ? 0f : i / (float) (n - 1)), alpha);
+            int col = ColorUtil.alpha(Theme.gradient(n > 1 ? (float) i / (n - 1) : 0f), alpha);
             text(ctx, ch, cx, y, col);
             cx += width(ch);
         }
