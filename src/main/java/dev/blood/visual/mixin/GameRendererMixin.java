@@ -20,6 +20,6 @@ public abstract class GameRendererMixin {
         if (!m.isEnabled()) return;
         double base = Math.max(1.0, MinecraftClient.getInstance().options.getFov().getValue());
         double v = cir.getReturnValueD();
-        cir.setReturnValue(m.keepEffects.get() ? m.fov.get() * (v / base) : m.fov.get());
+        cir.setReturnValue(m.fov.get());
     }
 }
