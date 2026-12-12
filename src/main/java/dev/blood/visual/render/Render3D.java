@@ -76,6 +76,39 @@ public final class Render3D {
         b.vertex(m, x + t.x, y + t.y, z + t.z).color(color);
     }
 
+    /** Вертикальный световой луч (GPS-метка): 4 грани с градиентом прозрачности снизу вверх. */
+    public static void beam(BufferBuilder b, Matrix4f m, float cx, float cy, float cz, float hw, float height,
+                            float aBottom, float aTop, float phase) {
+        float[][] c = {{-hw, -hw}, {hw, -hw}, {hw, hw}, {-hw, hw}};
+        for (int i = 0; i < 4; i++) {
+            float[] p0 = c[i], p1 = c[(i + 1) % 4];
+            int cb = ColorUtil.alpha(Theme.gradient(0.5f + 0.5f * (float) Math.sin(phase + i)), aBottom);
+            int ct = ColorUtil.alpha(Theme.gradient(0.5f + 0.5f * (float) Math.sin(phase + i + 1.5f)), aTop);
+            b.vertex(m, cx + p0[0], cy, cz + p0[1]).color(cb);
+            b.vertex(m, cx + p1[0], cy, cz + p1[1]).color(cb);
+            b.vertex(m, cx + p1[0], cy + height, cz + p1[1]).color(ct);
+            b.vertex(m, cx + p0[0], cy + height, cz + p0[1]).color(ct);
+        }
+    }
+
+    /** Параллелепипед: local — матрица положения (камера-относительные координаты), hx/hy/hz — полуразмеры. */
+    public static void box(BufferBuilder b, Matrix4f m, Matrix4f local, float hx, float hy, float hz, int color, float alpha) {
+        Vector3f[] c = new Vector3f[8];
+        for (int i = 0; i < 8; i++) {
+            c[i] = new Vector3f((i & 1) == 0 ? -hx : hx, (i & 2) == 0 ? -hy : hy, (i & 4) == 0 ? -hz : hz);
+            local.transformPosition(c[i]);
+        }
+        int[][] faces = {{0, 2, 6, 4}, {1, 5, 7, 3}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 1, 3, 2}, {4, 6, 7, 5}};
+        float[] shade = {0.75f, 0.75f, 0.50f, 1.00f, 0.85f, 0.85f};
+        for (int f = 0; f < 6; f++) {
+            int col = ColorUtil.alpha(ColorUtil.shade(color, shade[f]), alpha);
+            for (int k = 0; k < 4; k++) {
+                Vector3f p = c[faces[f][k]];
+                b.vertex(m, p.x, p.y, p.z).color(col);
+            }
+        }
+    }
+
     /** Падающий листик-билборд (ромб), rot — поворот в плоскости камеры. */
     public static void leaf(BufferBuilder b, Matrix4f m, Quaternionf cam, float x, float y, float z,
                             float size, float rot, int color, float alpha) {
@@ -119,44 +152,5 @@ public final class Render3D {
             v(b, m, cam, x, y, z, (float) Math.cos(ang) * size, (float) Math.sin(ang) * size, tip);
             v(b, m, cam, x, y, z, (float) Math.cos(vb) * valley, (float) Math.sin(vb) * valley, tip);
         }
-    }
-
-    /** 3D-параллелепипед с центром в (0, 0, 0) локальной матрицы. */
-    public static void box(BufferBuilder b, Matrix4f m, Matrix4f local, float sx, float sy, float sz,
-                           int color, float alpha) {
-        Matrix4f mat = new Matrix4f(m).mul(local);
-        int c = ColorUtil.alpha(color, alpha);
-        float hx = sx * 0.5f, hy = sy * 0.5f, hz = sz * 0.5f;
-
-        // Низ (-Y)
-        b.vertex(mat, -hx, -hy, -hz).color(c);
-        b.vertex(mat,  hx, -hy, -hz).color(c);
-        b.vertex(mat,  hx, -hy,  hz).color(c);
-        b.vertex(mat, -hx, -hy,  hz).color(c);
-        // Верх (+Y)
-        b.vertex(mat, -hx,  hy, -hz).color(c);
-        b.vertex(mat, -hx,  hy,  hz).color(c);
-        b.vertex(mat,  hx,  hy,  hz).color(c);
-        b.vertex(mat,  hx,  hy, -hz).color(c);
-        // Перед (-Z)
-        b.vertex(mat, -hx, -hy, -hz).color(c);
-        b.vertex(mat, -hx,  hy, -hz).color(c);
-        b.vertex(mat,  hx,  hy, -hz).color(c);
-        b.vertex(mat,  hx, -hy, -hz).color(c);
-        // Зад (+Z)
-        b.vertex(mat, -hx, -hy,  hz).color(c);
-        b.vertex(mat,  hx, -hy,  hz).color(c);
-        b.vertex(mat,  hx,  hy,  hz).color(c);
-        b.vertex(mat, -hx,  hy,  hz).color(c);
-        // Лево (-X)
-        b.vertex(mat, -hx, -hy, -hz).color(c);
-        b.vertex(mat, -hx, -hy,  hz).color(c);
-        b.vertex(mat, -hx,  hy,  hz).color(c);
-        b.vertex(mat, -hx,  hy, -hz).color(c);
-        // Право (+X)
-        b.vertex(mat,  hx, -hy, -hz).color(c);
-        b.vertex(mat,  hx,  hy, -hz).color(c);
-        b.vertex(mat,  hx,  hy,  hz).color(c);
-        b.vertex(mat,  hx, -hy,  hz).color(c);
     }
 }

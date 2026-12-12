@@ -165,18 +165,47 @@ public final class Render2D {
         rect(ctx, cx - 0.55f * r, cc - 0.40f * r, 0.42f * r, 0.42f * r, 0.21f * r, hl, hl);
     }
 
-    /** Мягкое радиальное свечение с центром в (cx, cy) и радиусом r. */
+    /** Мягкое радиальное пятно света (центр — alpha, край — прозрачный). */
     public static void radial(DrawContext ctx, float cx, float cy, float r, int color, float alpha) {
-        if (alpha <= 0.004f || r <= 0f) return;
         begin(ctx);
         Matrix4f m = ctx.getMatrices().peek().getPositionMatrix();
         BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_FAN, VertexFormats.POSITION_COLOR);
         b.vertex(m, cx, cy, 0f).color(ColorUtil.alpha(color, alpha));
-        int out = ColorUtil.alpha(color, 0f);
-        int segs = 32;
-        for (int i = 0; i <= segs; i++) {
-            double a = i * Math.PI * 2 / segs;
-            b.vertex(m, cx + (float) Math.cos(a) * r, cy + (float) Math.sin(a) * r, 0f).color(out);
+        for (int i = 0; i <= 32; i++) {
+            double a = i * Math.PI * 2 / 32;
+            b.vertex(m, cx + (float) Math.cos(a) * r, cy + (float) Math.sin(a) * r, 0f).color(ColorUtil.alpha(color, 0f));
+        }
+        flush(b);
+    }
+
+    /** Стрелка-указатель (для GPS). angle — поворот по часовой стрелке в радианах, 0 = вверх. */
+    public static void arrow(DrawContext ctx, float cx, float cy, float s, float angle, int color) {
+        begin(ctx);
+        Matrix4f m = ctx.getMatrices().peek().getPositionMatrix();
+        float[][] pts = {{0f, -s}, {0.65f * s, 0.75f * s}, {0f, 0.35f * s}, {-0.65f * s, 0.75f * s}};
+        float c = (float) Math.cos(angle), sn = (float) Math.sin(angle);
+        BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_FAN, VertexFormats.POSITION_COLOR);
+        b.vertex(m, cx + (0f * c - 0.1f * s * sn), cy + (0f * sn + 0.1f * s * c), 0f).color(color);
+        for (int i = 0; i <= 4; i++) {
+            float[] p = pts[i % 4];
+            b.vertex(m, cx + p[0] * c - p[1] * sn, cy + p[0] * sn + p[1] * c, 0f).color(color);
+        }
+        flush(b);
+    }
+
+    /** Искра Gemini: четырёхлучевая звезда с градиентом синий -> фиолетовый -> розовый. */
+    public static void sparkle(DrawContext ctx, float cx, float cy, float r, float alpha) {
+        radial(ctx, cx, cy, r * 2.4f, 0xFF8AB4F8, 0.22f * alpha);
+        begin(ctx);
+        Matrix4f m = ctx.getMatrices().peek().getPositionMatrix();
+        float[][] pts = {{0f, -1f}, {0.2f, -0.2f}, {1f, 0f}, {0.2f, 0.2f}, {0f, 1f}, {-0.2f, 0.2f}, {-1f, 0f}, {-0.2f, -0.2f}};
+        BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_FAN, VertexFormats.POSITION_COLOR);
+        b.vertex(m, cx, cy, 0f).color(ColorUtil.alpha(0xFFB9A4F0, alpha));
+        for (int i = 0; i <= 8; i++) {
+            float[] p = pts[i % 8];
+            float t = (p[1] + 1f) / 2f; // сверху синий, снизу розовый
+            int col = t < 0.5f ? ColorUtil.lerp(0xFF4285F4, 0xFF9B72CB, t * 2f) : ColorUtil.lerp(0xFF9B72CB, 0xFFD96570, (t - 0.5f) * 2f);
+            b.vertex(m, cx + p[0] * r, cy + p[1] * r, 0f).color(ColorUtil.alpha(col, alpha));
         }
         flush(b);
     }
@@ -197,7 +226,7 @@ public final class Render2D {
         int n = s.length();
         for (int i = 0; i < n; i++) {
             String ch = String.valueOf(s.charAt(i));
-            int col = ColorUtil.alpha(Theme.gradient(n > 1 ? (float) i / (n - 1) : 0f), alpha);
+            int col = ColorUtil.alpha(Theme.gradient(n <= 1 ? 0f : i / (float) (n - 1)), alpha);
             text(ctx, ch, cx, y, col);
             cx += width(ch);
         }
