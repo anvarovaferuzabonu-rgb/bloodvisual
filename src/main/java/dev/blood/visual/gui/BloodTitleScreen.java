@@ -146,7 +146,7 @@ public final class BloodTitleScreen extends Screen {
                     switch (i) {
                         case 0 -> client.setScreen(new SelectWorldScreen(this));
                         case 1 -> client.setScreen(new MultiplayerScreen(this));
-                        case 2 -> client.setScreen(new ClickGuiScreen(BloodVisual.openGui));
+                        case 2 -> client.setScreen(new ClickGuiScreen(BloodVisual.openGui, this));
                         case 3 -> client.setScreen(new OptionsScreen(this, client.options));
                         default -> client.scheduleStop();
                     }
