@@ -16,7 +16,12 @@ import dev.blood.visual.render.Theme;
 import dev.blood.visual.util.Lang;
 import net.fabricmc.loader.api.FabricLoader;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.Base64;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -73,6 +78,8 @@ public final class ConfigManager {
         for (Module m : ModuleManager.INSTANCE.modules) {
             JsonObject mo = new JsonObject();
             mo.addProperty("enabled", m.isEnabled());
+            mo.addProperty("hudX", m.hudX);
+            mo.addProperty("hudY", m.hudY);
             JsonObject so = new JsonObject();
             for (Setting<?> s : m.settings) {
                 if (s instanceof BoolSetting b) so.addProperty(s.name, b.get());
@@ -123,6 +130,8 @@ public final class ConfigManager {
                         } catch (RuntimeException ignored) { }
                     }
                 }
+                if (mo.has("hudX")) m.hudX = mo.get("hudX").getAsFloat();
+                if (mo.has("hudY")) m.hudY = mo.get("hudY").getAsFloat();
                 if (mo.has("enabled")) m.setEnabled(mo.get("enabled").getAsBoolean());
             }
             return true;
@@ -136,6 +145,66 @@ public final class ConfigManager {
             return Files.deleteIfExists(dir().resolve(sanitize(name) + ".json"));
         } catch (IOException e) {
             return false;
+        }
+    }
+
+    // ------------------------------------------------------------------ обмен конфигами по коду
+    private static final String PREFIX = "BV1:";
+
+    /** Убирает из конфига всё личное: язык, текстовые настройки (команды/пароли) и включённость модулей с текстом. */
+    private static void sanitizeForShare(JsonObject root) {
+        root.remove("lang");
+        if (!root.has("modules")) return;
+        JsonObject mods = root.getAsJsonObject("modules");
+        for (Module m : ModuleManager.INSTANCE.modules) {
+            boolean hasText = false;
+            for (Setting<?> s : m.settings) if (s instanceof TextSetting) hasText = true;
+            if (!hasText || !mods.has(m.name)) continue;
+            JsonObject mo = mods.getAsJsonObject(m.name);
+            mo.addProperty("enabled", false);
+            if (mo.has("settings")) {
+                JsonObject so = mo.getAsJsonObject("settings");
+                for (Setting<?> s : m.settings) if (s instanceof TextSetting) so.remove(s.name);
+            }
+        }
+    }
+
+    /** Код конфига для отправки другу (без текстовых настроек). null — конфиг не найден. */
+    public static String exportCode(String name) {
+        try {
+            Path f = dir().resolve(sanitize(name) + ".json");
+            if (!Files.exists(f)) return null;
+            JsonObject root = JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject();
+            sanitizeForShare(root);
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            try (GZIPOutputStream gz = new GZIPOutputStream(bos)) { gz.write(new Gson().toJson(root).getBytes(StandardCharsets.UTF_8)); }
+            return PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(bos.toByteArray());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Сохраняет конфиг из кода под именем nameHint. Возвращает итоговое имя или null, если код не распознан. */
+    public static String importCode(String code, String nameHint) {
+        try {
+            if (code == null) return null;
+            code = code.trim();
+            if (!code.startsWith(PREFIX)) return null;
+            byte[] gz = Base64.getUrlDecoder().decode(code.substring(PREFIX.length()).replaceAll("\\s", ""));
+            byte[] raw;
+            try (GZIPInputStream in = new GZIPInputStream(new ByteArrayInputStream(gz))) { raw = in.readNBytes(262145); }
+            if (raw.length > 262144) return null;
+            JsonObject root = JsonParser.parseString(new String(raw, StandardCharsets.UTF_8)).getAsJsonObject();
+            if (!root.has("modules")) return null;
+            sanitizeForShare(root);
+            String base = sanitize(nameHint);
+            if (base.isEmpty()) base = "shared";
+            String name = base;
+            for (int i = 2; exists(name); i++) name = base + "-" + i;
+            Files.writeString(dir().resolve(name + ".json"), GSON.toJson(root), StandardCharsets.UTF_8);
+            return name;
+        } catch (Exception e) {
+            return null;
         }
     }
 }
