@@ -50,10 +50,10 @@ public final class EmoteManager {
     private static float time() { return (System.nanoTime() - startNs) / 1_000_000_000f * speed; }
 
     /** Вызывается из BipedEntityModelMixin после ванильной расстановки частей. */
-    public static void afterSetAngles(BipedEntityModel<?> m) {
+    public static void afterSetAngles(BipedEntityModel<?> m, boolean local) {
         ModelPart root = m.getRootPart();
         float[] orig = ORIG.get(m);
-        boolean active = current >= 0 && renderingLocal;
+        boolean active = current >= 0 && local;
         if (!active) {
             if (orig != null) { root.pivotY = orig[0]; root.yaw = orig[1]; ORIG.remove(m); }
             return;
