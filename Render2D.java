@@ -193,6 +193,23 @@ public final class Render2D {
         flush(b);
     }
 
+    /** Искра Gemini: четырёхлучевая звезда с градиентом синий -> фиолетовый -> розовый. */
+    public static void sparkle(DrawContext ctx, float cx, float cy, float r, float alpha) {
+        radial(ctx, cx, cy, r * 2.4f, 0xFF8AB4F8, 0.22f * alpha);
+        begin(ctx);
+        Matrix4f m = ctx.getMatrices().peek().getPositionMatrix();
+        float[][] pts = {{0f, -1f}, {0.2f, -0.2f}, {1f, 0f}, {0.2f, 0.2f}, {0f, 1f}, {-0.2f, 0.2f}, {-1f, 0f}, {-0.2f, -0.2f}};
+        BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_FAN, VertexFormats.POSITION_COLOR);
+        b.vertex(m, cx, cy, 0f).color(ColorUtil.alpha(0xFFB9A4F0, alpha));
+        for (int i = 0; i <= 8; i++) {
+            float[] p = pts[i % 8];
+            float t = (p[1] + 1f) / 2f; // сверху синий, снизу розовый
+            int col = t < 0.5f ? ColorUtil.lerp(0xFF4285F4, 0xFF9B72CB, t * 2f) : ColorUtil.lerp(0xFF9B72CB, 0xFFD96570, (t - 0.5f) * 2f);
+            b.vertex(m, cx + p[0] * r, cy + p[1] * r, 0f).color(ColorUtil.alpha(col, alpha));
+        }
+        flush(b);
+    }
+
     // ---------- текст ----------
     public static int width(String s) {
         return MinecraftClient.getInstance().textRenderer.getWidth(s);

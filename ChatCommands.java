@@ -33,6 +33,7 @@ public final class ChatCommands {
             case "gps" -> gps(t);
             case "friend", "friends", "f" -> friend(t);
             case "cfg", "config" -> cfg(t);
+            case "ai", "gemini" -> ai(msg);
             case "help", "bv" -> help();
             default -> { return false; }
         }
@@ -44,7 +45,30 @@ public final class ChatCommands {
         out(".gps add [x] [y] z [имя] — метка (без цифр = твоя позиция)", ".gps add [x] [y] z [name] — waypoint (no numbers = your position)");
         out(".gps delete <имя|номер|all> | .gps list | .gps clear", ".gps delete <name|number|all> | .gps list | .gps clear");
         out(".friend add|remove|list|clear <ник>", ".friend add|remove|list|clear <name>");
+        out(".ai <вопрос> — спросить Gemini (ключ: Right Shift → иконка Gemini)", ".ai <question> — ask Gemini (key: Right Shift → Gemini icon)");
         out(".cfg list | save <имя> | load <имя> | export <имя> | import [имя]", ".cfg list | save <name> | load <name> | export <name> | import [name]");
+    }
+
+    // ------------------------------------------------------------------ gemini
+    private static void ai(String msg) {
+        int sp = msg.indexOf(' ');
+        String q = sp < 0 ? "" : msg.substring(sp + 1).trim();
+        if (q.isEmpty()) { out("Напиши вопрос: .ai <вопрос>", "Write a question: .ai <question>"); return; }
+        if (!dev.blood.visual.ai.GeminiClient.hasKey()) {
+            out("Нет ключа Gemini. Вставь его: Right Shift → иконка Gemini (искра).", "No Gemini key. Paste it: Right Shift → Gemini (sparkle) icon.");
+            return;
+        }
+        if (dev.blood.visual.ai.GeminiClient.busy) { out("Gemini ещё отвечает, подожди.", "Gemini is still answering, wait."); return; }
+        out("Gemini думает...", "Gemini is thinking...");
+        dev.blood.visual.ai.GeminiClient.ask(q, answer -> MinecraftClient.getInstance().execute(() -> {
+            String rest = answer;
+            while (!rest.isEmpty()) {
+                int cut = Math.min(rest.length(), 200);
+                if (cut < rest.length()) { int s = rest.lastIndexOf(' ', cut); if (s > 80) cut = s; }
+                out("§b" + rest.substring(0, cut).trim());
+                rest = rest.substring(cut).trim();
+            }
+        }));
     }
 
     // ------------------------------------------------------------------ gps

@@ -103,6 +103,7 @@ public final class Lang {
         n("Arrival radius", "Радиус прибытия"); n("Protect friends", "Защита друзей"); n("Middle click add", "Колёсико = друг");
         n("Highlight", "Подсветка кольцом"); n("Marker", "Метка над головой"); n("Color", "Цвет");
         n("Keywords", "Ключевые слова"); n("Notify", "Уведомление"); n("Sound", "Звук"); n("Expire (min)", "Убрать через (мин)");
+        n("Gemini", "Gemini");
         n("Kill Effect", "Эффект убийства"); d("Kill Effect", "Эффект при смерти цели: разрыв на куски, душа, молния, кровавый взрыв.");
         n("Shatter", "Разрыв на куски"); n("Soul", "Душа"); n("Lightning", "Молния"); n("Blood Burst", "Кровавый взрыв");
         n("Only my kills", "Только мои убийства");

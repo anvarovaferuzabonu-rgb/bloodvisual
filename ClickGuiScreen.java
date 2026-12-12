@@ -1,5 +1,6 @@
 package dev.blood.visual.gui;
 
+import dev.blood.visual.ai.GeminiClient;
 import dev.blood.visual.config.ConfigManager;
 import dev.blood.visual.module.Category;
 import dev.blood.visual.module.Module;
@@ -77,6 +78,12 @@ public final class ClickGuiScreen extends Screen {
     private Supplier<String> focusGet;
     private Consumer<String> focusSet;
 
+    // Gemini
+    private static final String AI_INPUT = "aiinput", AI_KEY = "aikey", AI_MODEL = "aimodel";
+    private String aiInput = "";
+    private boolean aiStick, aiSetup;
+    private int aiLastCount;
+
     // конфиги
     private String cfgName = "";
     private List<String> cfgList = new ArrayList<>();
@@ -139,6 +146,7 @@ public final class ClickGuiScreen extends Screen {
             case 1 -> drawTheme(ctx, cx, cy, cw, a);
             case 2 -> drawConfigs(ctx, cx, cy, cw, ch, a);
             case 3 -> drawAbout(ctx, cx, cy, cw, a);
+            case 4 -> drawAi(ctx, cx, cy, cw, ch, a);
             default -> drawModules(ctx, cx, cy, cw, ch, a);
         }
         ctx.disableScissor();
@@ -166,10 +174,10 @@ public final class ClickGuiScreen extends Screen {
 
     // ------------------------------------------------------------------ sidebar / header
     private void drawSidebar(DrawContext ctx, float gx, float gy, float H, float a) {
-        float sh = 4 * 30f + 10f, sy = gy + (H - sh) / 2f;
+        float sh = 5 * 30f + 10f, sy = gy + (H - sh) / 2f;
         Render2D.rect(ctx, gx, sy, SBW, sh, 11f, ColorUtil.alpha(BG_A, 0.95f * a), ColorUtil.alpha(BG_B, 0.95f * a));
         Render2D.ring(ctx, gx, sy, SBW, sh, 11f, -1f, 0f, 0.08f * a, 0.08f * a, WHITE, WHITE);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             final int idx = i;
             float icx = gx + SBW / 2f, icy = sy + 20f + i * 30f;
             boolean sel = page == i;
@@ -184,12 +192,15 @@ public final class ClickGuiScreen extends Screen {
                 Render2D.rect(ctx, icx - 5.5f, icy - 5.5f, 11f, 11f, 5.5f, ColorUtil.alpha(Theme.accent(), a), ColorUtil.alpha(Theme.accent2(), a));
             } else if (i == 2) {     // конфиги — три полоски
                 for (int k = 0; k < 3; k++) Render2D.rect(ctx, icx - 6f, icy - 5f + k * 5f, 12f, 2f, 1f, ic, ic);
-            } else {                 // о моде — капля
+            } else if (i == 3) {     // о моде — капля
                 Render2D.drop(ctx, icx, icy, 4.6f, a);
+            } else {                 // Gemini — искра
+                Render2D.sparkle(ctx, icx, icy, 6.5f, a);
             }
             hitL(gx + 3f, icy - 12f, SBW - 6f, 24f, (x, y, b) -> {
                 page = idx; scrollTarget = 0f; scrollAnim.value = 0f; focusKey = null;
                 if (idx == 2) refreshCfg();
+                if (idx == 4) { GeminiClient.ensureLoaded(); aiStick = true; aiSetup = false; }
             });
         }
     }
@@ -212,7 +223,7 @@ public final class ClickGuiScreen extends Screen {
                 hitL(tx + i * TAB_W, ty, TAB_W, 20f, (x, y, b) -> { tab = idx; scrollTarget = 0f; scrollAnim.value = 0f; selected = null; });
             }
         } else {
-            String t = Lang.tr(page == 1 ? "Theme" : page == 2 ? "Configs" : "About");
+            String t = Lang.tr(page == 1 ? "Theme" : page == 2 ? "Configs" : page == 4 ? "Gemini" : "About");
             Render2D.text(ctx, t, wx + (W - Render2D.width(t)) / 2f, ty + 6f, ColorUtil.alpha(Theme.TEXT, a));
         }
 
@@ -446,6 +457,124 @@ public final class ClickGuiScreen extends Screen {
         scrollbar(ctx, cx, top, cw, viewH, sc, a);
     }
 
+    // ------------------------------------------------------------------ Gemini page
+    private void sendAi() {
+        String q = aiInput.trim();
+        if (q.isEmpty() || GeminiClient.busy || !GeminiClient.hasKey()) return;
+        aiInput = "";
+        GeminiClient.ask(q, null);
+        aiStick = true;
+    }
+
+    private List<String> wrap(String text, float maxW) {
+        List<String> out = new ArrayList<>();
+        for (String para : text.split("\\n")) {
+            StringBuilder line = new StringBuilder();
+            for (String word : para.split(" ")) {
+                String test = line.length() == 0 ? word : line + " " + word;
+                if (Render2D.width(test) <= maxW) { line = new StringBuilder(test); continue; }
+                if (line.length() > 0) out.add(line.toString());
+                String w = word;
+                while (Render2D.width(w) > maxW && w.length() > 1) { // слишком длинное слово — режем
+                    int k = w.length();
+                    while (k > 1 && Render2D.width(w.substring(0, k)) > maxW) k--;
+                    out.add(w.substring(0, k));
+                    w = w.substring(k);
+                }
+                line = new StringBuilder(w);
+            }
+            out.add(line.toString());
+        }
+        return out;
+    }
+
+    private void drawAi(DrawContext ctx, float cx, float cy, float cw, float ch, float a) {
+        GeminiClient.ensureLoaded();
+        boolean setup = !GeminiClient.hasKey() || aiSetup;
+        Render2D.sparkle(ctx, cx + 12f, cy + 8f, 7f, a);
+        Render2D.gradientText(ctx, "Gemini", cx + 26f, cy + 4f, a);
+
+        if (setup) {
+            float y = cy + 28f;
+            String[] lines = Lang.ru
+                ? new String[]{"Для Gemini нужен бесплатный API-ключ:", "1. Открой aistudio.google.com и нажми Get API key", "2. Скопируй ключ и вставь сюда (Ctrl+V)"}
+                : new String[]{"Gemini needs a free API key:", "1. Open aistudio.google.com and press Get API key", "2. Copy the key and paste it here (Ctrl+V)"};
+            for (String l : lines) { Render2D.text(ctx, l, cx + 6f, y, ColorUtil.alpha(Theme.TEXT, a)); y += 12f; }
+            y += 6f;
+            Render2D.text(ctx, Lang.ru ? "API-ключ" : "API key", cx + 6f, y, ColorUtil.alpha(Theme.SUB, a));
+            textField(ctx, cx + 6f, y + 11f, cw - 20f, 18f, a, AI_KEY, () -> GeminiClient.key, v -> { GeminiClient.key = v.trim(); GeminiClient.save(); }, "AIza...");
+            y += 36f;
+            Render2D.text(ctx, Lang.ru ? "Модель" : "Model", cx + 6f, y, ColorUtil.alpha(Theme.SUB, a));
+            textField(ctx, cx + 6f, y + 11f, cw - 20f, 18f, a, AI_MODEL, () -> GeminiClient.model, v -> { GeminiClient.model = v.trim(); GeminiClient.save(); }, "gemini-3.5-flash");
+            y += 38f;
+            if (GeminiClient.hasKey()) button(ctx, cx + 6f, y, 90f, 18f, Lang.ru ? "Готово" : "Done", a, true, () -> aiSetup = false);
+            Render2D.text(ctx, fit(Lang.ru ? "Ключ хранится только у тебя: config/bloodvisual/gemini.json. Не передавай его другим." : "The key is stored locally only. Never share it.", cw - 12f),
+                cx + 6f, cy + ch - 12f, ColorUtil.alpha(Theme.SUB, 0.8f * a));
+            return;
+        }
+
+        // кнопки шапки
+        button(ctx, cx + cw - 12f - 56f - 4f - 62f, cy + 1f, 62f, 16f, Lang.ru ? "Очистить" : "Clear", a, false, GeminiClient::clearChat);
+        button(ctx, cx + cw - 12f - 56f, cy + 1f, 56f, 16f, Lang.ru ? "Ключ" : "Key", a, false, () -> aiSetup = true);
+
+        float top = cy + 22f, bottom = cy + ch - 28f, viewH = bottom - top;
+        List<GeminiClient.Msg> msgs;
+        synchronized (GeminiClient.chat) { msgs = new ArrayList<>(GeminiClient.chat); }
+        if (msgs.size() != aiLastCount) { aiLastCount = msgs.size(); aiStick = true; }
+
+        float maxBubble = (cw - 20f) * 0.82f;
+        List<List<String>> wrapped = new ArrayList<>();
+        float total = 0f;
+        for (GeminiClient.Msg m : msgs) {
+            List<String> w = wrap(m.text(), maxBubble - 16f);
+            wrapped.add(w);
+            total += w.size() * 11f + 14f + 6f;
+        }
+        if (GeminiClient.busy) total += 26f;
+        if (msgs.isEmpty() && !GeminiClient.busy) {
+            Render2D.text(ctx, Lang.ru ? "Спроси что-нибудь — напиши внизу и нажми Enter." : "Ask anything — type below and press Enter.", cx + 8f, top + 8f, ColorUtil.alpha(Theme.SUB, a));
+        }
+        maxScroll = Math.max(0f, total - viewH);
+        if (aiStick) { scrollTarget = maxScroll; aiStick = false; }
+        scrollTarget = MathHelper.clamp(scrollTarget, 0f, maxScroll);
+        scrollAnim.target = scrollTarget;
+        float sc = scrollAnim.update();
+
+        ctx.enableScissor((int) cx, (int) top, (int) (cx + cw), (int) bottom);
+        float y = top - sc;
+        for (int i = 0; i < msgs.size(); i++) {
+            GeminiClient.Msg m = msgs.get(i);
+            List<String> lines = wrapped.get(i);
+            float bw = 0f;
+            for (String l : lines) bw = Math.max(bw, Render2D.width(l));
+            bw += 16f;
+            float bh = lines.size() * 11f + 10f;
+            float bx = m.user() ? cx + cw - 14f - bw : cx + 4f;
+            if (y + bh >= top && y <= bottom) {
+                if (m.user()) {
+                    Render2D.rect(ctx, bx, y, bw, bh, 9f, ColorUtil.alpha(Theme.accent(), 0.55f * a), ColorUtil.alpha(Theme.accent2(), 0.55f * a));
+                } else {
+                    Render2D.rect(ctx, bx, y, bw, bh, 9f, ColorUtil.alpha(CARD, 0.95f * a), ColorUtil.alpha(CARD, 0.95f * a));
+                    Render2D.ring(ctx, bx, y, bw, bh, 9f, -1f, 0f, 0.1f * a, 0.1f * a, WHITE, WHITE);
+                }
+                for (int k = 0; k < lines.size(); k++) {
+                    Render2D.text(ctx, lines.get(k), bx + 8f, y + 5f + k * 11f, ColorUtil.alpha(m.error() ? 0xFFFF8A8A : Theme.TEXT, a));
+                }
+            }
+            y += bh + 6f;
+        }
+        if (GeminiClient.busy) {
+            int dots = (int) ((System.currentTimeMillis() / 350) % 4);
+            Render2D.text(ctx, "Gemini" + ".".repeat(dots), cx + 8f, y + 4f, ColorUtil.alpha(Theme.SUB, a));
+        }
+        ctx.disableScissor();
+
+        // ввод
+        float iy = cy + ch - 22f, bw2 = 84f;
+        textField(ctx, cx + 4f, iy, cw - 4f - bw2 - 18f, 18f, a, AI_INPUT, () -> aiInput, v -> aiInput = v, Lang.ru ? "Спроси Gemini..." : "Ask Gemini...");
+        button(ctx, cx + cw - bw2 - 12f, iy, bw2, 18f, GeminiClient.busy ? "..." : (Lang.ru ? "Отправить" : "Send"), a, true, this::sendAi);
+    }
+
     // ------------------------------------------------------------------ about page
     private void drawAbout(DrawContext ctx, float cx, float cy, float cw, float a) {
         float mid = cx + cw / 2f;
@@ -504,7 +633,7 @@ public final class ClickGuiScreen extends Screen {
         Render2D.rect(ctx, x, y, w, h, 6f, ColorUtil.alpha(0xFF0F0F13, 0.9f * a), ColorUtil.alpha(0xFF0F0F13, 0.9f * a));
         if (focused) Render2D.border(ctx, x, y, w, h, 6f, 0.9f * a);
         else Render2D.ring(ctx, x, y, w, h, 6f, -1f, 0f, 0.10f * a, 0.10f * a, WHITE, WHITE);
-        String txt = get.get();
+        String txt = AI_KEY.equals(key) ? "*".repeat(get.get().length()) : get.get();
         String shownTxt = txt;
         float maxW = w - 12f;
         while (shownTxt.length() > 1 && Render2D.width(shownTxt + "|") > maxW) shownTxt = shownTxt.substring(1);
@@ -570,13 +699,13 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
-        if (page == 0 || page == 2) scrollTarget = MathHelper.clamp(scrollTarget - (float) vertical * 28f, 0f, maxScroll);
+        if (page == 0 || page == 2 || page == 4) scrollTarget = MathHelper.clamp(scrollTarget - (float) vertical * 28f, 0f, maxScroll);
         return true;
     }
 
     @Override
     public boolean charTyped(char chr, int modifiers) {
-        if (focusKey != null && chr >= 32 && chr != 127 && focusGet.get().length() < 120) {
+        if (focusKey != null && chr >= 32 && chr != 127 && focusGet.get().length() < (AI_INPUT.equals(focusKey) ? 400 : 120)) {
             focusSet.accept(focusGet.get() + chr);
             return true;
         }
@@ -589,13 +718,16 @@ public final class ClickGuiScreen extends Screen {
             String cur = focusGet.get();
             if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
                 if (!cur.isEmpty()) focusSet.accept(cur.substring(0, cur.length() - 1));
+            } else if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) && AI_INPUT.equals(focusKey)) {
+                sendAi();
             } else if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 focusKey = null;
             } else if (hasControlDown() && keyCode == GLFW.GLFW_KEY_V && client != null) {
                 String clip = client.keyboard.getClipboard();
                 if (clip != null) {
                     String add = clip.replaceAll("[\\r\\n]", "");
-                    focusSet.accept((cur + add).substring(0, Math.min(120, (cur + add).length())));
+                    int lim = AI_INPUT.equals(focusKey) ? 400 : 120;
+                    focusSet.accept((cur + add).substring(0, Math.min(lim, (cur + add).length())));
                 }
             }
             return true; // пока печатаем, Right Shift и т.д. меню не закрывают
