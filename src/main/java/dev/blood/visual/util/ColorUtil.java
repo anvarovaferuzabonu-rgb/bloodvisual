@@ -22,6 +22,15 @@ public final class ColorUtil {
              |  Math.round(ab + (bb - ab) * t);
     }
 
+    /** Затемняет/осветляет RGB, альфа сохраняется. */
+    public static int shade(int c, float s) {
+        int a = (c >>> 24) & 255;
+        int r = Math.min(255, Math.round(((c >> 16) & 255) * s));
+        int g = Math.min(255, Math.round(((c >> 8) & 255) * s));
+        int b = Math.min(255, Math.round((c & 255) * s));
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
     /** HSB -> непрозрачный ARGB. h берётся по модулю 1. */
     public static int hsb(float h, float s, float v) {
         h = h - (float) Math.floor(h);

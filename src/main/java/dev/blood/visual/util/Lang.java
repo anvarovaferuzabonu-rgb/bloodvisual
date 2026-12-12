@@ -28,7 +28,7 @@ public final class Lang {
         n("No Bad Effects", "Без плохих эффектов"); n("Auto Sprint", "Авто-спринт"); n("Fast EXP", "Быстрый опыт");
         n("Auto Command", "Авто-команда"); n("Custom Sounds", "Звуки ударов"); n("Main Menu", "Главное меню");
 
-        d("Ambience", "Небо, погода и настроение: осень, зима, ночь, кровавая луна.");
+        d("Ambience", "Небо, погода и настроение: осень, зима, сияние, сакура, кровавая луна. Цвет неба настраивается.");
         d("China Hat", "Неоновый конус над головой (вид от третьего лица).");
         d("Swing Animation", "Разные анимации взмаха: боком, 360°, сверху, укол, кувырок.");
         d("Hit Particles", "Светящиеся искры при ударе по цели.");
@@ -93,6 +93,26 @@ public final class Lang {
         n("Wave", "Приветствие"); n("Sit", "Сесть"); n("Kneel", "На колени"); n("Floss", "Флосс");
         n("Disco", "Диско"); n("Happy Jump", "Прыжки радости"); n("Spin", "Волчок"); n("Clap", "Хлопки");
         n("T-Pose", "Т-поза"); n("Stop", "Стоп"); n("Animations menu", "Меню анимаций");
+
+        // GPS, друзья, аирдроп
+        n("GPS", "GPS"); n("Friends", "Друзья"); n("Airdrop GPS", "GPS аирдропа");
+        d("GPS", "Метки по координатам: команда .gps add, стрелка и луч в мире.");
+        d("Friends", "Друзья: нельзя ударить, подсветка кольцом. Команда .friend add ник.");
+        d("Airdrop GPS", "Ловит сообщение об аирдропе в чате и ставит на него GPS-метку.");
+        n("Beam", "Луч"); n("Arrows", "Стрелки"); n("Max shown", "Макс. меток"); n("Remove on arrival", "Удалять по прибытии");
+        n("Arrival radius", "Радиус прибытия"); n("Protect friends", "Защита друзей"); n("Middle click add", "Колёсико = друг");
+        n("Highlight", "Подсветка кольцом"); n("Marker", "Метка над головой"); n("Color", "Цвет");
+        n("Keywords", "Ключевые слова"); n("Notify", "Уведомление"); n("Sound", "Звук"); n("Expire (min)", "Убрать через (мин)");
+        n("Gemini", "Gemini");
+        n("Kill Effect", "Эффект убийства"); d("Kill Effect", "Эффект при смерти цели: разрыв на куски, душа, молния, кровавый взрыв.");
+        n("Shatter", "Разрыв на куски"); n("Soul", "Душа"); n("Lightning", "Молния"); n("Blood Burst", "Кровавый взрыв");
+        n("Only my kills", "Только мои убийства");
+        n("Preset sky", "Небо пресета"); n("Custom sky", "Своё небо"); n("Sky hue", "Оттенок неба");
+        n("Sky saturation", "Насыщенность неба"); n("Sky brightness", "Яркость неба"); n("Sky strength", "Сила цвета неба");
+        n("Fog follows sky", "Туман как небо"); n("Cloud tint", "Цвет облаков");
+        n("Northern Lights", "Северное сияние"); n("Cherry Blossom", "Цветение сакуры");
+        n("Trigger words", "Слова-триггеры"); n("Send message too", "Отправлять и в чат");
+        n("Green", "Зелёный"); n("Cyan", "Голубой"); n("Gold", "Золотой"); n("Client", "Клиентский");
     }
 
     public static String tr(String s) {
