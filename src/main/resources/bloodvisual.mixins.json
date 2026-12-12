@@ -1,7 +1,16 @@
 {
-  "required": true,
+  "required": false,
   "package": "dev.blood.visual.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["HeldItemRendererMixin", "GameRendererMixin", "SimpleOptionAccessor"],
-  "injectors": { "defaultRequire": 1 }
+  "client": [
+    "HeldItemRendererMixin",
+    "SimpleOptionAccessor",
+    "MinecraftClientAccessor",
+    "BipedEntityModelMixin",
+    "PlayerEntityModelMixin",
+    "ItemEntityRendererMixin",
+    "ClientWorldMixin",
+    "BackgroundRendererMixin"
+  ],
+  "injectors": { "defaultRequire": 0 }
 }
