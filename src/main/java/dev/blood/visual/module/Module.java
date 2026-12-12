@@ -18,6 +18,12 @@ public abstract class Module {
     public final Anim.Smooth fade = new Anim.Smooth(0f, 10f);
     /** Положение тумблера в ClickGUI. */
     public final Anim.Smooth guiSwitch = new Anim.Smooth(0f, 14f);
+
+    /** Смещение HUD-элемента, заданное пользователем (перетаскивание в открытом чате). */
+    public float hudX, hudY;
+    /** Последние границы HUD-элемента (до смещения) — нужны редактору интерфейса. */
+    public float rx, ry, rw, rh;
+
     private boolean enabled;
 
     protected Module(String name, String description, Category category, boolean enabled) {
@@ -34,6 +40,13 @@ public abstract class Module {
         settings.add(s);
         return s;
     }
+
+    /** HUD-модули вызывают это при отрисовке, чтобы элемент можно было перетаскивать. */
+    protected void bounds(float x, float y, float w, float h) {
+        rx = x; ry = y; rw = w; rh = h;
+    }
+
+    public boolean hasBounds() { return rw > 0f && rh > 0f; }
 
     public boolean isEnabled() { return enabled; }
 
