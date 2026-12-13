@@ -21,6 +21,11 @@ public abstract class Module {
 
     /** Смещение HUD-элемента, заданное пользователем (перетаскивание в открытом чате). */
     public float hudX, hudY;
+    /** Размер HUD-элемента (меняется правой кнопкой по элементу при открытом чате). */
+    public float hudScale = 1f;
+    /** Клавиша-бинд (GLFW key code) или -1. */
+    public int bind = -1;
+    public boolean bindWas;
     /** Последние границы HUD-элемента (до смещения) — нужны редактору интерфейса. */
     public float rx, ry, rw, rh;
 
@@ -64,6 +69,9 @@ public abstract class Module {
     }
 
     public void toggle() { setEnabled(!enabled); }
+
+    /** Нажат бинд: по умолчанию переключает модуль; действия (Elytra Swap, Click Pearl) переопределяют. */
+    public void onBind() { toggle(); }
 
     public void onEnable() {}
     public void onDisable() {}
