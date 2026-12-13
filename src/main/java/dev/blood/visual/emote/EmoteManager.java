@@ -13,6 +13,7 @@ import java.util.Map;
  * (вход ~0.3 с, выход ~0.2 с). Другие игроки эмоции не видят.
  */
 public final class EmoteManager {
+        public static boolean renderingLocal;
     public static final String[] NAMES = {"Wave", "Sit", "Kneel", "Floss", "Disco", "Happy Jump", "Spin", "Clap", "T-Pose", "Dab", "Salute"};
 
     public static float speed = 1f;
