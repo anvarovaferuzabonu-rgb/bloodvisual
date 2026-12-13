@@ -21,7 +21,7 @@ public abstract class PlayerEntityModelMixin {
         boolean local = mc.player != null && state.id == mc.player.getId();
         PlayerEntityModel m = (PlayerEntityModel) (Object) this;
         EmoteManager.afterSetAngles(m, local);
-        if (local && EmoteManager.isActive()) {
+        if (local && EmoteManager.isRunning()) {
             m.leftSleeve.copyTransform(m.leftArm);
             m.rightSleeve.copyTransform(m.rightArm);
             m.leftPants.copyTransform(m.leftLeg);

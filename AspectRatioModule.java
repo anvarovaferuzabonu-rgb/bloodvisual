@@ -26,12 +26,24 @@ public final class AspectRatioModule extends Module {
         return i == 0 ? ratio.f() : VALUES[i];
     }
 
-    /** Вызывается каждый кадр перед отрисовкой мира. */
-    public void apply(Matrix4f projection) {
-        HookStatus.aspect = true;
+    private void scale(Matrix4f projection) {
         if (!isEnabled() || projection == null) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         float cur = (float) mc.getWindow().getFramebufferWidth() / (float) Math.max(1, mc.getWindow().getFramebufferHeight());
         projection.m00(projection.m00() * cur / target());
+    }
+
+    /** Основной путь: миксин на GameRenderer.getBasicProjectionMatrix. */
+    public void applyFromMixin(Matrix4f projection) {
+        HookStatus.aspectMixin = true;
+        HookStatus.aspect = true;
+        scale(projection);
+    }
+
+    /** Запасной путь (событие Fabric): работает, только если миксин ни разу не сработал. */
+    public void apply(Matrix4f projection) {
+        if (HookStatus.aspectMixin) return;
+        HookStatus.aspect = true;
+        scale(projection);
     }
 }

@@ -1,0 +1,8 @@
+build:
+  image: gradle:8.12-jdk21
+  script:
+    - gradle build --no-daemon
+  artifacts:
+    name: BloodVisual-jar
+    paths:
+      - build/libs/bloodvisual-1.0.0.jar

@@ -26,7 +26,7 @@ public final class BloodTitleScreen extends Screen {
 
     private final List<Drip> drips = new ArrayList<>();
     private final Random rnd = new Random();
-    private final float[] hover = new float[5];
+    private final float[] hover = new float[6];
     private final Anim.Smooth intro = new Anim.Smooth(0f, 3f);
     private long last = System.nanoTime();
     private float time;
@@ -37,9 +37,9 @@ public final class BloodTitleScreen extends Screen {
     @Override public boolean shouldPause() { return false; }
 
     private float[] btn(int i) {
-        float cx = width / 2f, y0 = height / 2f - 6f;
-        if (i < 3) return new float[]{cx - 115f, y0 + i * 32f, 230f, 26f};
-        return new float[]{cx - 115f + (i - 3) * 121f, y0 + 3 * 32f + 8f, 109f, 22f};
+        float cx = width / 2f, y0 = height / 2f - 14f;
+        if (i < 4) return new float[]{cx - 115f, y0 + i * 31f, 230f, 25f};
+        return new float[]{cx - 115f + (i - 4) * 121f, y0 + 4 * 31f + 8f, 109f, 22f};
     }
 
     private String label(int i) {
@@ -47,8 +47,9 @@ public final class BloodTitleScreen extends Screen {
         return switch (i) {
             case 0 -> ru ? "Одиночная игра" : "Singleplayer";
             case 1 -> ru ? "Сетевая игра" : "Multiplayer";
-            case 2 -> ru ? "Меню Blood Visual" : "Blood Visual menu";
-            case 3 -> ru ? "Настройки" : "Options";
+            case 2 -> "Alt Manager";
+            case 3 -> ru ? "Меню Blood Visual" : "Blood Visual menu";
+            case 4 -> ru ? "Настройки" : "Options";
             default -> ru ? "Выход" : "Quit";
         };
     }
@@ -109,13 +110,13 @@ public final class BloodTitleScreen extends Screen {
         Render2D.text(ctx, sub, (w - Render2D.width(sub)) / 2f, ty + 34f, ColorUtil.alpha(0xFFFFB4BC, 0.8f * a));
 
         // кнопки
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 6; i++) {
             float[] c = btn(i);
             c[1] += (1f - Anim.easeOutCubic(a)) * 14f;
             boolean over = mx >= c[0] && mx <= c[0] + c[2] && my >= c[1] && my <= c[1] + c[3];
             hover[i] += ((over ? 1f : 0f) - hover[i]) * (1f - (float) Math.exp(-14f * dt));
             float hv = hover[i];
-            boolean accent = i == 2;
+            boolean accent = i == 3;
             int base = accent ? Theme.accent() : 0xFF1C0A0E;
             int base2 = accent ? Theme.accent2() : 0xFF140609;
             int c1 = ColorUtil.lerp(ColorUtil.alpha(base, accent ? 0.75f : 0.72f), ColorUtil.alpha(Theme.accent(), 0.85f), hv * (accent ? 0.4f : 0.7f));
@@ -140,14 +141,15 @@ public final class BloodTitleScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button == 0 && client != null) {
-            for (int i = 0; i < 5; i++) {
+            for (int i = 0; i < 6; i++) {
                 float[] c = btn(i);
                 if (mx >= c[0] && mx <= c[0] + c[2] && my >= c[1] && my <= c[1] + c[3]) {
                     switch (i) {
                         case 0 -> client.setScreen(new SelectWorldScreen(this));
                         case 1 -> client.setScreen(new MultiplayerScreen(this));
-                        case 2 -> client.setScreen(new ClickGuiScreen(BloodVisual.openGui, this));
-                        case 3 -> client.setScreen(new OptionsScreen(this, client.options));
+                        case 2 -> client.setScreen(new AltManagerScreen(this));
+                        case 3 -> client.setScreen(new ClickGuiScreen(BloodVisual.openGui, this));
+                        case 4 -> client.setScreen(new OptionsScreen(this, client.options));
                         default -> client.scheduleStop();
                     }
                     return true;

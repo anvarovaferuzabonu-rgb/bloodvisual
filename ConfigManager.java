@@ -80,6 +80,8 @@ public final class ConfigManager {
             mo.addProperty("enabled", m.isEnabled());
             mo.addProperty("hudX", m.hudX);
             mo.addProperty("hudY", m.hudY);
+            mo.addProperty("hudScale", m.hudScale);
+            mo.addProperty("bind", m.bind);
             JsonObject so = new JsonObject();
             for (Setting<?> s : m.settings) {
                 if (s instanceof BoolSetting b) so.addProperty(s.name, b.get());
@@ -132,6 +134,8 @@ public final class ConfigManager {
                 }
                 if (mo.has("hudX")) m.hudX = mo.get("hudX").getAsFloat();
                 if (mo.has("hudY")) m.hudY = mo.get("hudY").getAsFloat();
+                if (mo.has("hudScale")) m.hudScale = Math.max(0.5f, Math.min(2f, mo.get("hudScale").getAsFloat()));
+                if (mo.has("bind")) m.bind = mo.get("bind").getAsInt();
                 if (mo.has("enabled")) m.setEnabled(mo.get("enabled").getAsBoolean());
             }
             return true;

@@ -49,6 +49,7 @@ public class BloodVisual implements ClientModInitializer {
             if (!configLoaded) { // конфиг "default" подхватываем на первом тике, когда игра уже готова
                 configLoaded = true;
                 try { ConfigManager.load("default"); } catch (Throwable ignored) { }
+                try { dev.blood.visual.alt.AltManager.ensure(); if (dev.blood.visual.alt.AltManager.autoApply && !dev.blood.visual.alt.AltManager.last.isEmpty()) dev.blood.visual.alt.AltManager.apply(dev.blood.visual.alt.AltManager.last); } catch (Throwable ignored) { }
             }
             if (client.currentScreen != null && client.currentScreen.getClass() == TitleScreen.class
                 && mm.get(MainMenuModule.class).isEnabled()) {
@@ -67,6 +68,7 @@ public class BloodVisual implements ClientModInitializer {
                 if (EmoteManager.isActive()) EmoteManager.stop();
                 else if (client.currentScreen == null) client.setScreen(new EmoteScreen());
             }
+            if (client.currentScreen == null && client.player != null) { try { mm.pollBinds(client); } catch (Throwable ignored) { } }
             if (client.player != null && client.world != null) mm.tick(client);
             else if (EmoteManager.isActive()) EmoteManager.stop();
         });

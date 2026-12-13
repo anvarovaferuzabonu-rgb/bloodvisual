@@ -43,6 +43,11 @@ public final class ModuleManager {
         modules.add(new FastExpModule());
         modules.add(new AutoCommandModule());
         modules.add(new CustomSoundsModule());
+        modules.add(new ArmorNotifyModule());
+        modules.add(new EffectsHudModule());
+        modules.add(new FriendListModule());
+        modules.add(new ElytraSwapModule());
+        modules.add(new ClickPearlModule());
         modules.add(new KillEffectModule());
         modules.add(new GpsModule());
         modules.add(new FriendsModule());
@@ -83,7 +88,12 @@ public final class ModuleManager {
         for (Module m : modules) {
             if (!m.isEnabled()) continue;
             boolean hud = m.category == Category.HUD;
-            if (hud) { ctx.getMatrices().push(); ctx.getMatrices().translate(m.hudX, m.hudY, 0f); }
+            if (hud) {
+                ctx.getMatrices().push();
+                ctx.getMatrices().translate(m.hudX + m.rx, m.hudY + m.ry, 0f);
+                ctx.getMatrices().scale(m.hudScale, m.hudScale, 1f);
+                ctx.getMatrices().translate(-m.rx, -m.ry, 0f);
+            }
             try { m.onHud(ctx); } catch (Throwable t) { fail(m, t); }
             finally { if (hud) ctx.getMatrices().pop(); }
         }
@@ -93,6 +103,17 @@ public final class ModuleManager {
     public void renderWorld(WorldRenderContext ctx) {
         if (MinecraftClient.getInstance().player == null) return;
         for (Module m : modules) if (m.isEnabled()) { try { m.onWorld(ctx); } catch (Throwable t) { fail(m, t); } }
+    }
+
+    /** Опрос биндов: вызывается каждый тик, когда не открыт никакой экран. */
+    public void pollBinds(MinecraftClient mc) {
+        long win = mc.getWindow().getHandle();
+        for (Module m : modules) {
+            if (m.bind <= 0) { m.bindWas = false; continue; }
+            boolean down = net.minecraft.client.util.InputUtil.isKeyPressed(win, m.bind);
+            if (down && !m.bindWas) { try { m.onBind(); } catch (Throwable t) { fail(m, t); } }
+            m.bindWas = down;
+        }
     }
 
     public void onAttack(Entity e) {

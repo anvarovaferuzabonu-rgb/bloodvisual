@@ -17,6 +17,9 @@ import org.lwjgl.glfw.GLFW;
 
 /** Меню анимаций (клавиша B): сетка эмоций + кнопка «Стоп». */
 public final class EmoteScreen extends Screen {
+    private static final int COLS = 3;
+    private static final float CW = 104f, CH = 30f, GAP = 8f;
+
     private final Anim.Smooth open = new Anim.Smooth(0f, 12f);
     private final float[] hover = new float[EmoteManager.NAMES.length + 1];
     private long last = System.nanoTime();
@@ -25,15 +28,16 @@ public final class EmoteScreen extends Screen {
 
     @Override public boolean shouldPause() { return false; }
 
+    private int rows() { return (EmoteManager.NAMES.length + COLS - 1) / COLS; }
+    private float panelH() { return rows() * (CH + GAP) + 26f + 56f; }
+
     private float[] cell(int i) {
-        int cols = 3;
-        float cw = 104f, ch = 30f, gap = 8f;
-        float gw = cols * cw + (cols - 1) * gap;
-        float x0 = (width - gw) / 2f, y0 = height / 2f - 70f;
+        float gw = COLS * CW + (COLS - 1) * GAP;
+        float x0 = (width - gw) / 2f, y0 = (height - panelH()) / 2f + 50f;
         if (i < EmoteManager.NAMES.length) {
-            return new float[]{x0 + (i % cols) * (cw + gap), y0 + (i / cols) * (ch + gap), cw, ch};
+            return new float[]{x0 + (i % COLS) * (CW + GAP), y0 + (i / COLS) * (CH + GAP), CW, CH};
         }
-        return new float[]{x0, y0 + 3 * (ch + gap) + 4f, gw, 26f}; // Стоп
+        return new float[]{x0, y0 + rows() * (CH + GAP) + 2f, gw, 26f}; // Стоп
     }
 
     @Override
@@ -45,8 +49,8 @@ public final class EmoteScreen extends Screen {
         float a = MathHelper.clamp(open.update(), 0f, 1f);
         renderBackground(ctx, mx, my, delta);
 
-        float pw = 3 * 104f + 2 * 8f + 36f, ph = 4 * 38f + 74f;
-        float px = (width - pw) / 2f, py = height / 2f - 70f - 44f + (1f - Anim.easeOutCubic(a)) * 16f;
+        float pw = COLS * CW + (COLS - 1) * GAP + 36f, ph = panelH();
+        float px = (width - pw) / 2f, py = (height - ph) / 2f + (1f - Anim.easeOutCubic(a)) * 16f;
         Render2D.glow(ctx, px, py, pw, ph, 14f, 22f, 0.25f * a, Theme.accent(), Theme.accent2());
         Render2D.rect(ctx, px, py, pw, ph, 14f, ColorUtil.alpha(0xFF232328, 0.95f * a), ColorUtil.alpha(0xFF161619, 0.95f * a));
         Render2D.border(ctx, px, py, pw, ph, 14f, 0.4f * a);
@@ -60,8 +64,9 @@ public final class EmoteScreen extends Screen {
             hover[i] += ((over ? 1f : 0f) - hover[i]) * (1f - (float) Math.exp(-16f * dt));
             boolean sel = i < EmoteManager.NAMES.length && EmoteManager.current() == i;
             float h = hover[i];
-            int c1 = ColorUtil.lerp(0xFF2C2C31, ColorUtil.alpha(Theme.accent(), 0.55f), Math.max(h, sel ? 1f : 0f));
-            int c2 = ColorUtil.lerp(0xFF2C2C31, ColorUtil.alpha(Theme.accent2(), 0.55f), Math.max(h, sel ? 1f : 0f));
+            float mixv = Math.max(h, sel ? 1f : 0f);
+            int c1 = ColorUtil.lerp(0xFF2C2C31, ColorUtil.alpha(Theme.accent(), 0.55f), mixv);
+            int c2 = ColorUtil.lerp(0xFF2C2C31, ColorUtil.alpha(Theme.accent2(), 0.55f), mixv);
             Render2D.rect(ctx, c[0], c[1], c[2], c[3], 9f, ColorUtil.alpha(c1, a), ColorUtil.alpha(c2, a));
             if (h > 0.02f || sel) Render2D.border(ctx, c[0], c[1], c[2], c[3], 9f, (0.3f + 0.6f * h) * a);
             String n = Lang.tr(i < EmoteManager.NAMES.length ? EmoteManager.NAMES[i] : "Stop");

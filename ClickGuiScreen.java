@@ -69,7 +69,7 @@ public final class ClickGuiScreen extends Screen {
     private Drag drag;
     private boolean closing;
     private int page, tab;                 // page: 0 модули, 1 тема, 2 конфиги, 3 о моде
-    private Module selected, shown, hovered;
+    private Module selected, shown, hovered, bindingModule;
     private float scrollTarget, maxScroll;
     private double mouseXs, mouseYs;
 
@@ -263,7 +263,11 @@ public final class ClickGuiScreen extends Screen {
             if (m == selected) Render2D.border(ctx, x, y, colW, CARD_H, 8f, 0.95f * a);
 
             Render2D.text(ctx, fit(m.name, colW - 64f), x + 10f, y + 10f, ColorUtil.alpha(Theme.TEXT, a));
-            if (!m.settings.isEmpty()) {
+            if (m.bind > 0) { // метка бинда на карточке
+                String bk = "[" + keyName(m.bind) + "]";
+                Render2D.text(ctx, fit(bk, 40f), x + colW - 10f - 28f - 22f - Math.min(40f, Render2D.width(bk)), y + 10f, ColorUtil.alpha(Theme.accent(), 0.9f * a));
+            }
+            {
                 for (int d = 0; d < 3; d++) {
                     Render2D.rect(ctx, x + colW - 10f - 28f - 17f + d * 4f, y + 13f, 2f, 2f, 1f,
                         ColorUtil.alpha(Theme.SUB, 0.7f * a), ColorUtil.alpha(Theme.SUB, 0.7f * a));
@@ -273,7 +277,7 @@ public final class ClickGuiScreen extends Screen {
 
             hit(x, y, colW, CARD_H, (mx, my, b) -> {
                 if (b == 0) m.toggle();
-                else if (b == 1 && !m.settings.isEmpty()) { selected = m; shown = m; focusKey = null; }
+                else if (b == 1) { selected = m; shown = m; focusKey = null; }
             });
         }
 
@@ -303,7 +307,7 @@ public final class ClickGuiScreen extends Screen {
         if (pa < 0.03f || shown == null) return;
         Module m = shown;
 
-        float h = 36f;
+        float h = 36f + 32f;
         for (Setting<?> s : m.settings) h += rowH(s);
         py += (1f - pv) * 8f;
 
@@ -342,6 +346,22 @@ public final class ClickGuiScreen extends Screen {
             }
             sy += rowH(s);
         }
+
+        // строка «Бинд»: ЛКМ — назначить клавишу, ПКМ — сбросить
+        Render2D.rect(ctx, px + 12f, sy - 3f, PW - 24f, 1f, 0f, ColorUtil.alpha(WHITE, 0.08f * pa), ColorUtil.alpha(WHITE, 0.08f * pa));
+        Render2D.text(ctx, Lang.ru ? "Бинд (клавиша)" : "Bind (key)", px + 12f, sy + 3f, ColorUtil.alpha(Theme.TEXT, pa));
+        float bx = px + 12f, by = sy + 15f, bw = PW - 24f;
+        boolean listening = bindingModule == m;
+        Render2D.rect(ctx, bx, by, bw, 16f, 8f, ColorUtil.alpha(listening ? Theme.accent() : WHITE, listening ? 0.45f * pa : 0.08f * pa),
+            ColorUtil.alpha(listening ? Theme.accent2() : WHITE, listening ? 0.45f * pa : 0.08f * pa));
+        String bt = listening ? (Lang.ru ? "Нажми клавишу..." : "Press a key...") : (m.bind > 0 ? keyName(m.bind) : (Lang.ru ? "Нет" : "None"));
+        Render2D.text(ctx, fit(bt, bw - 12f), bx + (bw - Math.min(Render2D.width(bt), bw - 12f)) / 2f, by + 4f, ColorUtil.alpha(Theme.TEXT, pa));
+        hit(bx, by, bw, 16f, (x, y, b) -> { if (b == 0) bindingModule = m; else if (b == 1) { m.bind = -1; bindingModule = null; } });
+    }
+
+    private static String keyName(int code) {
+        try { return net.minecraft.client.util.InputUtil.Type.KEYSYM.createFromCode(code).getLocalizedText().getString(); }
+        catch (Throwable t) { return String.valueOf(code); }
     }
 
     // ------------------------------------------------------------------ theme page
@@ -714,6 +734,12 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (bindingModule != null) { // ждём клавишу для бинда
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE || keyCode == GLFW.GLFW_KEY_DELETE) bindingModule.bind = -1;
+            else if (keyCode != GLFW.GLFW_KEY_ESCAPE) bindingModule.bind = keyCode;
+            bindingModule = null;
+            return true;
+        }
         if (focusKey != null) {
             String cur = focusGet.get();
             if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {

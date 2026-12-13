@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "HeldItemRendererMixin",
+    "GameRendererMixin",
     "SimpleOptionAccessor",
     "MinecraftClientAccessor",
     "BipedEntityModelMixin",
