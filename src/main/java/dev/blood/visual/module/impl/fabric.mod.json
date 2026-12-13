@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "bloodvisual",
+  "version": "${version}",
+  "name": "Blood Visual",
+  "description": "Blood Visual: glassmorphism ClickGUI, Target HUD, particles, Ambience, Full Bright, Custom FOV and more.",
+  "authors": ["you"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.blood.visual.BloodVisual"] },
+  "mixins": ["bloodvisual.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
